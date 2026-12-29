@@ -1074,6 +1074,46 @@
     </section>
 
     <!-- ================================ -->
+    <!-- HERO CARD — COMPACT              -->
+    <!-- ================================ -->
+    <section class="section">
+      <div class="section-title">Hero Card — Compact</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Single-screen homepage variant. Countdown shrinks to <code>--text-3xl</code> (2rem), padding tightens to <code>--space-md</code>, time-cell padding drops, and the realtime row inlines beside the stop row. All status colors and animations preserved. Pass <code>compact</code> as a prop.</p>
+
+      <div class="hero-card mt-sm" style="padding: var(--space-md) var(--space-lg);">
+        <div class="hero-card-line-accent" style="background: var(--line-mrt-kajang)"></div>
+        <div class="hero-card-header">
+          <span class="hero-card-profile">Morning Commute</span>
+          <div class="hero-card-route">
+            <span class="line-pill" style="background: var(--line-mrt-kajang)">MRT Kajang</span>
+          </div>
+        </div>
+        <div class="hero-countdown">
+          <span class="number text-safe" style="font-size: var(--text-3xl); line-height: 1;">12</span>
+          <span class="unit">min</span>
+        </div>
+        <div class="hero-times" style="gap: var(--space-xs);">
+          <div class="hero-time-block" style="padding: var(--space-xs) var(--space-sm);">
+            <span class="label">Leave by</span>
+            <span class="time" style="font-size: var(--text-base);">07:39</span>
+          </div>
+          <div class="hero-time-block" style="padding: var(--space-xs) var(--space-sm);">
+            <span class="label">Sched</span>
+            <span class="time" style="font-size: var(--text-base);">07:50</span>
+          </div>
+          <div class="hero-time-block" style="padding: var(--space-xs) var(--space-sm);">
+            <span class="label">ETA</span>
+            <span class="time" style="font-size: var(--text-base); color: var(--accent);">07:51</span>
+          </div>
+          <div class="hero-time-block" style="padding: var(--space-xs) var(--space-sm);">
+            <span class="label">Wait</span>
+            <span class="time" style="font-size: var(--text-base); color: var(--text-muted);">8m</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================ -->
     <!-- COMPACT CARD                     -->
     <!-- ================================ -->
     <section class="section">
@@ -1161,6 +1201,51 @@
     </section>
 
     <!-- ================================ -->
+    <!-- JOURNEY RIBBON                   -->
+    <!-- ================================ -->
+    <section class="section">
+      <div class="section-title">Journey Ribbon</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Horizontal compact form of the multi-leg journey. The whole ribbon is one tap target — opens the full vertical timeline in a bottom-sheet. Caps at 5 nodes; adjacent walks beyond that collapse into <code>+Nm walk</code> badges on the connectors.</p>
+
+      <div style="display: flex; align-items: center; width: 100%; background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-sm); cursor: pointer;">
+        <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="height: 16px; display: flex; align-items: center;">&#128694;</div>
+          <span style="font-size: var(--text-xs); color: var(--text-secondary);">Leave</span>
+          <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">7:39 AM</span>
+        </div>
+        <div style="flex: 1; min-width: 12px; height: 16px; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-xs);">
+          <span style="display: block; width: 100%; height: 2px; border-radius: var(--radius-full); background: var(--border-default);"></span>
+        </div>
+        <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="height: 16px; display: flex; align-items: center;">
+            <span style="width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--line-mrt-kajang);"></span>
+          </div>
+          <span style="font-size: var(--text-xs); color: var(--text-secondary);">KJ12</span>
+          <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">7:50 AM</span>
+        </div>
+        <div style="flex: 1; min-width: 12px; height: 16px; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-xs);">
+          <span style="display: block; width: 100%; height: 2px; border-radius: var(--radius-full); background: var(--line-mrt-kajang);"></span>
+        </div>
+        <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="height: 16px; display: flex; align-items: center;">
+            <span style="width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--line-mrt-kajang);"></span>
+          </div>
+          <span style="font-size: var(--text-xs); color: var(--text-secondary);">KJ20</span>
+          <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">8:10 AM</span>
+        </div>
+        <div style="flex: 1; min-width: 12px; height: 16px; display: flex; align-items: center; justify-content: center; padding: 0 var(--space-xs); position: relative;">
+          <span style="display: block; width: 100%; height: 2px; border-radius: var(--radius-full); background: var(--border-default);"></span>
+          <span style="position: absolute; top: -8px; left: 50%; transform: translateX(-50%); font-size: 9px; font-family: var(--font-mono); color: var(--text-muted); background: var(--bg-card); padding: 1px var(--space-xs); border-radius: var(--radius-full); white-space: nowrap;">+2m walk</span>
+        </div>
+        <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px;">
+          <div style="height: 16px; display: flex; align-items: center;">&#127937;</div>
+          <span style="font-size: var(--text-xs); color: var(--text-secondary);">Arrive</span>
+          <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">8:30 AM</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================ -->
     <!-- DEPARTURE LIST                   -->
     <!-- ================================ -->
     <section class="section">
@@ -1205,6 +1290,76 @@
           </div>
           <div class="departure-right">
             <div class="departure-countdown">47 min</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================ -->
+    <!-- STOP ARRIVALS WIDGET             -->
+    <!-- ================================ -->
+    <section class="section">
+      <div class="section-title">Stop Arrivals Widget</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Per-stop list of upcoming arrivals attached to a profile's transit step. Shows route stripe, stop, headsign, and a list of departures with realtime indicators (live dot, delay/early/on-time badges, passed tag). Default form is used on the trip page; pass <code>compact</code> + <code>maxRows</code> on the homepage.</p>
+
+      <div style="background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md);">
+        <div style="display: flex; align-items: center; gap: var(--space-sm); min-width: 0;">
+          <span style="width: 4px; height: 18px; border-radius: var(--radius-full); background: var(--line-mrt-kajang); flex-shrink: 0;"></span>
+          <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">MRT Kajang</span>
+          <span style="display: flex; align-items: baseline; gap: var(--space-xs); flex: 1; min-width: 0;">
+            <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--line-mrt-kajang);">KJ12</span>
+            <span style="font-size: var(--text-sm); color: var(--text-secondary);">Bangsar</span>
+          </span>
+          <span style="font-size: var(--text-xs); color: var(--text-muted);">→ Kajang</span>
+        </div>
+        <div style="font-size: var(--text-xs); color: var(--text-muted); background: var(--bg-elevated); border-radius: var(--radius-full); padding: 2px var(--space-sm); align-self: flex-start;">Morning Commute</div>
+        <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-sm) 0;">
+            <div style="display: flex; align-items: center; gap: var(--space-sm);">
+              <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">07:50</span>
+              <span style="width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--status-safe);"></span>
+              <span style="font-size: 10px; font-family: var(--font-mono); padding: 2px var(--space-sm); border-radius: var(--radius-full); color: var(--status-safe); background: var(--status-safe-bg);">on time</span>
+            </div>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">12 min</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-sm) 0; border-top: 1px solid var(--border-subtle);">
+            <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">08:00</span>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">22 min</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-sm) 0; border-top: 1px solid var(--border-subtle);">
+            <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">08:10</span>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">32 min</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection-label mt-xl">Compact variant</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Drops the profile chip, tightens padding, and filters to only future arrivals (up to <code>maxRows</code>, default 3).</p>
+
+      <div style="background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm);">
+        <div style="display: flex; align-items: center; gap: var(--space-sm); min-width: 0;">
+          <span style="width: 4px; height: 18px; border-radius: var(--radius-full); background: var(--line-mrt-kajang); flex-shrink: 0;"></span>
+          <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">MRT Kajang</span>
+          <span style="display: flex; align-items: baseline; gap: var(--space-xs); flex: 1; min-width: 0;">
+            <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--line-mrt-kajang);">KJ12</span>
+            <span style="font-size: var(--text-sm); color: var(--text-secondary);">Bangsar</span>
+          </span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-xs) 0;">
+            <div style="display: flex; align-items: center; gap: var(--space-sm);">
+              <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">07:50</span>
+              <span style="width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--status-safe);"></span>
+            </div>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">12 min</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-xs) 0; border-top: 1px solid var(--border-subtle);">
+            <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">08:00</span>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">22 min</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-xs) 0; border-top: 1px solid var(--border-subtle);">
+            <span style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-semibold);">08:10</span>
+            <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-semibold);">32 min</span>
           </div>
         </div>
       </div>
@@ -1264,10 +1419,78 @@
     </section>
 
     <!-- ================================ -->
+    <!-- PROFILE CAROUSEL + DOTS          -->
+    <!-- ================================ -->
+    <section class="section">
+      <div class="section-title">Profile Carousel</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Single discoverable surface for switching profiles inside the active group. Horizontal scroll-snap with ~20px edge peek so adjacent cards are visible. Page indicator dots above; the active dot becomes a wider rod in <code>--accent</code>. Two-way URL sync: <code>?p=&lt;profileId&gt;</code> drives the centered card; native <code>scrollend</code> reports back when the user swipes. Replaces the previous floating dock + horizontal-swipe-on-hero pair.</p>
+
+      <div class="subsection-label">Page indicator dots (active = wide rod)</div>
+      <div style="display: flex; align-items: center; justify-content: center; gap: var(--space-xs); padding: var(--space-xs) 0; margin-bottom: var(--space-md);">
+        <span style="width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--border-default);"></span>
+        <span style="width: 18px; height: 6px; border-radius: var(--radius-full); background: var(--accent);"></span>
+        <span style="width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--border-default);"></span>
+      </div>
+
+      <div class="subsection-label">Carousel with edge peek</div>
+      <div style="display: flex; gap: var(--space-md); overflow-x: hidden; padding-inline: 20px; padding-block: 4px;">
+        <div style="flex: 0 0 calc(60% - 16px); background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-md); opacity: 0.5;">
+          <div style="font-size: var(--text-xs); color: var(--text-secondary);">Bus 850 · 4m</div>
+        </div>
+        <div style="flex: 0 0 calc(80% - 16px); background: var(--bg-card); border: 1px solid var(--accent); border-radius: var(--radius-lg); padding: var(--space-md);">
+          <div style="font-size: var(--text-xs); color: var(--text-primary); font-weight: var(--weight-semibold);">Active card preview</div>
+          <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px;">Bus 851 · 7m</div>
+        </div>
+        <div style="flex: 0 0 calc(60% - 16px); background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-md); opacity: 0.5;">
+          <div style="font-size: var(--text-xs); color: var(--text-secondary);">KJ Line · 12m</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================ -->
+    <!-- GROUP SWITCHER                   -->
+    <!-- ================================ -->
+    <section class="section">
+      <div class="section-title">Group Switcher</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Cross-group / standalone-profile switcher. Renders as a small chip-pill at the top of the page; tap opens a bottom-sheet listing all groups and ungrouped profiles. Hidden chevron + non-interactive when there's only one option. Group selection is infrequent — within-group profile switching uses the carousel.</p>
+
+      <div class="subsection-label">Pill — multiple options</div>
+      <div style="margin-bottom: var(--space-md);">
+        <button style="font-size: var(--text-sm); font-weight: var(--weight-semibold); display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-full); color: var(--text-primary); cursor: pointer;">
+          <span>Morning Commute</span>
+          <span style="color: var(--text-muted); font-size: var(--text-xs);">▾</span>
+        </button>
+      </div>
+
+      <div class="subsection-label">Pill — single option (static)</div>
+      <div style="margin-bottom: var(--space-md);">
+        <span style="font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-primary);">Morning Commute</span>
+      </div>
+
+      <div class="subsection-label">Sheet item rows</div>
+      <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
+        <button style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid var(--accent); color: var(--text-primary); cursor: pointer; text-align: left;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: var(--text-sm); font-weight: var(--weight-semibold);">Morning Commute</span>
+            <span style="font-size: var(--text-xs); color: var(--text-muted);">3 routes</span>
+          </div>
+          <span style="color: var(--accent); font-size: var(--text-lg); font-weight: var(--weight-bold);">✓</span>
+        </button>
+        <button style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-elevated); border: 1px solid transparent; color: var(--text-primary); cursor: pointer; text-align: left;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: var(--text-sm); font-weight: var(--weight-semibold);">Weekend Trip</span>
+            <span style="font-size: var(--text-xs); color: var(--text-muted);">2 routes</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================ -->
     <!-- BOTTOM TAB BAR                   -->
     <!-- ================================ -->
     <section class="section">
       <div class="section-title">Bottom Tab Bar</div>
+      <p style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-md);">Global navigation. Use <code>padding-bottom: env(safe-area-inset-bottom)</code> on iOS PWA installs — the home indicator overlaps unsafe pixels.</p>
 
       <div class="tab-bar">
         <button class="tab-item active">

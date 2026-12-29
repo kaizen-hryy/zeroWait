@@ -239,7 +239,8 @@
 	.menu-icon { line-height: 1; }
 
 	.content {
-		padding: var(--space-sm) var(--space-lg) var(--space-lg);
+		padding: var(--space-sm) var(--space-lg);
+		padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom));
 	}
 
 	:global(.pull-indicator) {

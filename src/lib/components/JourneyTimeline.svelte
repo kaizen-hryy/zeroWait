@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { StepInfo } from '../../routes/+page.server';
 	import type { Departure } from '$lib/types';
+	import { computeTimelineEntries } from '$lib/utils/timeline';
 
 	interface Props {
 		steps: StepInfo[];
@@ -9,78 +10,12 @@
 
 	let { steps, selectedDeparture }: Props = $props();
 
-	// Compute timeline entries
-	let entries = $derived.by(() => {
-		if (!selectedDeparture?.leaveByTime) return [];
-
-		const items: {
-			time: string;
-			step: StepInfo | null;
-			type: 'leave' | 'walk' | 'board' | 'alight' | 'arrive';
-			stepIndex: number;
-		}[] = [];
-
-		// Use ETA-adjusted leave-by time (already adjusted in departures service)
-		let currentSec = timeToSec(selectedDeparture.leaveByTime);
-		items.push({ time: fmtSec(currentSec), step: null, type: 'leave', stepIndex: -1 });
-
-		// Use estimated time if available, otherwise scheduled
-		const effectiveDepartureTime = selectedDeparture.estimatedTime ?? selectedDeparture.departureTime;
-		let isFirstTransit = true;
-
-		for (let si = 0; si < steps.length; si++) {
-			const step = steps[si];
-			if (step.type === 'walk') {
-				currentSec += (step.minutes ?? 0) * 60;
-				items.push({ time: fmtSec(currentSec), step, type: 'walk', stepIndex: si });
-			} else {
-				if (step.maxWaitMinutes) currentSec += step.maxWaitMinutes * 60;
-
-				// First transit uses the selected departure's (possibly ETA-adjusted) time
-				// Subsequent transits use their own scheduled departures from step info
-				if (isFirstTransit) {
-					const depSec = timeToSec(effectiveDepartureTime);
-					if (depSec > currentSec) currentSec = depSec;
-					isFirstTransit = false;
-				} else if (step.departures && step.departures.length > 0) {
-					// For subsequent transit steps, find earliest departure after current time
-					const nextDep = step.departures.find((d) => timeToSec(d.departureTime) >= currentSec);
-					if (nextDep) {
-						const depSec = timeToSec(nextDep.estimatedTime ?? nextDep.departureTime);
-						if (depSec > currentSec) currentSec = depSec;
-					}
-				}
-
-				items.push({ time: fmtSec(currentSec), step, type: 'board', stepIndex: si });
-
-				if (step.rideMinutes) {
-					currentSec += step.rideMinutes * 60;
-					items.push({ time: fmtSec(currentSec), step, type: 'alight', stepIndex: si });
-				}
-			}
-		}
-
-		items.push({ time: fmtSec(currentSec), step: null, type: 'arrive', stepIndex: -1 });
-		return items;
-	});
-
-	function timeToSec(time: string): number {
-		const [h, m, s] = time.split(':').map(Number);
-		return h * 3600 + m * 60 + (s || 0);
-	}
-
-	function fmtSec(sec: number): string {
-		const h = Math.floor(sec / 3600) % 24;
-		const m = Math.floor((sec % 3600) / 60);
-		const ampm = h >= 12 ? 'PM' : 'AM';
-		const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-		return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
-	}
+	let entries = $derived(computeTimelineEntries(steps, selectedDeparture));
 </script>
 
 {#if entries.length > 0}
 	<div class="timeline">
-		{#each entries as entry, i}
+		{#each entries as entry, i (i + ':' + entry.type + ':' + entry.stepIndex)}
 			{@const isLast = i === entries.length - 1}
 			{@const isTransit = entry.type === 'board' || entry.type === 'alight'}
 			{@const color = entry.step?.routeColor}

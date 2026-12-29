@@ -1,5 +1,49 @@
 # Changelog
 
+## 4.1.0 — Single-Screen Homepage
+
+### 4.1.6
+- Carousel cards now align horizontally with the "Start this trip" button — moved the card inset from per-slide padding to the carousel's outer padding (`var(--space-lg)`, matching layout content padding), and slides are now full-width inside that. Active card outer edge sits at the same x as the button on both sides.
+- Adjacent-card peek (~8px in the gap area beyond the layout padding) still shows just the card edge silhouette — no content leaks because the next card's internal padding is wider than the visible peek.
+
+### 4.1.5
+- Default page-load no longer puts every standalone profile into one swipeable carousel — swipe is "profile within a group", and dumping ungrouped profiles together violated that scope. The page now lands on a single standalone (the first); switching to another standalone or to a group is one tap on the top pill.
+
+### 4.1.4
+- Carousel slide padding bumped from 8px to 10px so adjacent-card peek shows pure background, no text or stripe leaking through
+- Removed the journey ribbon's right-edge fade mask — it was visually competing with the carousel's edge-silhouette peek hint
+
+### 4.1.3
+- Swipe no longer triggers a page-fade — `selectProfile` now writes the `?p=` URL via `history.replaceState` directly, bypassing SvelteKit's navigation lifecycle (and the View Transitions API call in `+layout.svelte` that was causing the perceived reload). Group switching via the sheet still navigates and fades, since that path actually does need to refetch.
+- Carousel slide now has 8px inner padding so the 10px peek lands on empty space — adjacent cards read as a "tab silhouette" with no route stripe or text leaking through. Active card visually centered with symmetric breathing-room.
+- Journey ribbon labels restored at every length. Removed the `dense` modifier; instead the row scrolls horizontally with `touch-action: pan-x` and `overscroll-behavior-x: contain` so the ribbon's gesture wins over the carousel's scroll-snap. Added a soft right-edge mask gradient as a discoverability hint.
+
+### 4.1.2
+- Carousel peek tightened from 20px to 10px so adjacent cards show only their tab silhouette instead of leaking content into view
+- Journey ribbon no longer scrolls inside its button (was conflicting with the carousel's scroll-snap on iOS) — instead, it switches to a dense layout when there are more than 5 nodes (icons + times only, no labels) so all stops fit in the visible row
+- Connector minimum width tightened so longer journeys breathe better
+
+### 4.1.1
+- Replaced the floating dock + hidden swipe-on-hero with a discoverable horizontal carousel of profile cards (peek at edges, page indicator dots above)
+- New `ProfileCarousel`, `CarouselDots`, `GroupSwitcherPill`, `GroupSwitcherSheet` components
+- Removed the top dropdown and the floating `GroupDock`; cross-group switching now lives in a bottom-sheet behind the group pill (auto-static when there's only one view)
+- Stop-arrivals widget headsign now renders on its own line in compact mode so the full direction (e.g. "From Putra Heights to KL Sentral") is no longer truncated
+- JourneyRibbon no longer caps at 5 nodes — long journeys scroll horizontally; only walks under 3 minutes get absorbed into the connector as `+Nm walk` badges
+- Layout `.content` now reserves `env(safe-area-inset-bottom)` so the start-trip button doesn't sit under the iOS home indicator
+- Native `scrollend` event drives URL sync (with debounced `scroll` fallback for older Safari); two-way `?p=` sync preserved
+
+### 4.1.0
+- Homepage redesigned to fit a single mobile viewport with no vertical scrolling
+- New `JourneyRibbon` collapses the timeline into a horizontal transit-board strip; tap to expand to the full vertical view in a bottom-sheet
+- New `GroupDock` floats sibling profiles at the bottom; horizontal swipe on the hero switches between them, dock chip taps do the same
+- New `JourneySheet` bottom-sheet (native `<dialog>` for ESC + focus trap) hosts the full vertical timeline on demand
+- Active profile now persisted in URL (`?p=`) for shareable links and back-button restore
+- HeroCard and StopArrivalsWidget gain `compact` variants for denser layouts
+- Trip banner moved to a floating top-right pill so active-trip state no longer eats hero budget
+- Shared `computeTimelineEntries` util (`src/lib/utils/timeline.ts`) eliminates duplication across trip-builder, ribbon, and timeline
+- New `horizontalSwipe` Svelte action (`src/lib/utils/swipe.ts`) — pointer-event based, `pan-y` touch-action so the layout-level pull-to-refresh keeps working
+- New `--dock-height` token in `app.css`
+
 ## 4.0.0 — Stop Arrivals Widgets
 
 ### 4.0.1

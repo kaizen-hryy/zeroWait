@@ -1,13 +1,19 @@
 <script lang="ts">
 	import HeroCard from '$lib/components/HeroCard.svelte';
-	import JourneyTimeline from '$lib/components/JourneyTimeline.svelte';
-	import Dropdown from '$lib/components/Dropdown.svelte';
 	import StopArrivalsWidget from '$lib/components/StopArrivalsWidget.svelte';
+	import JourneyRibbon from '$lib/components/JourneyRibbon.svelte';
+	import JourneySheet from '$lib/components/JourneySheet.svelte';
+	import ProfileCarousel from '$lib/components/ProfileCarousel.svelte';
+	import CarouselDots from '$lib/components/CarouselDots.svelte';
+	import GroupSwitcherPill from '$lib/components/GroupSwitcherPill.svelte';
+	import GroupSwitcherSheet from '$lib/components/GroupSwitcherSheet.svelte';
+	import { computeTimelineEntries, timeStrToSec } from '$lib/utils/timeline';
 	import { onMount } from 'svelte';
 	import type { ActiveTrip, ActiveTripStep, Departure } from '$lib/types';
-	import type { StepInfo } from './+page.server';
+	import type { StepInfo, RouteInfo } from './+page.server';
 	import { setActiveTrip, getActiveTrip } from '$lib/stores/active-trip';
 	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 
 	let { data } = $props();
 	let hasActiveTrip = $state(false);
@@ -15,7 +21,6 @@
 
 	onMount(() => {
 		hasActiveTrip = getActiveTrip() !== null;
-		// Show onboarding for new users who haven't dismissed it
 		if (!localStorage.getItem('onboarding_completed') && data.rankedRoutes.length === 0 && !data.needsImport) {
 			showOnboarding = true;
 		}
@@ -26,14 +31,12 @@
 		showOnboarding = false;
 	}
 
-	// Reactive current time (ticks every second)
 	let now = $state(new Date());
 	$effect(() => {
 		const interval = setInterval(() => { now = new Date(); }, 1000);
 		return () => clearInterval(interval);
 	});
 
-	// Smart auto-refresh: schedules invalidation at the optimal time
 	let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 	let isVisible = $state(true);
 
@@ -44,29 +47,24 @@
 	});
 
 	$effect(() => {
-		// Clear previous timer
 		if (refreshTimer) clearTimeout(refreshTimer);
-
-		// Don't schedule if tab is hidden
 		if (!isVisible) return;
 
 		const nowSec = getCurrentTimeSeconds();
-		let nextRefreshMs = 30_000; // default: 30s for realtime polling
+		let nextRefreshMs = 30_000;
 
-		// Find the soonest future arrival across all stop widgets
 		if (data.stopWidgets?.length) {
 			for (const w of data.stopWidgets) {
 				for (const dep of w.arrivals) {
 					const depSec = timeStrToSec(dep.departureTime);
 					const msUntilExpiry = (depSec - nowSec) * 1000;
 					if (msUntilExpiry > 0 && msUntilExpiry < nextRefreshMs) {
-						nextRefreshMs = msUntilExpiry + 1000; // +1s buffer
+						nextRefreshMs = msUntilExpiry + 1000;
 					}
 				}
 			}
 		}
 
-		// Cap at 30s min for realtime, 1s min to avoid tight loops
 		nextRefreshMs = Math.max(1000, Math.min(nextRefreshMs, 30_000));
 
 		refreshTimer = setTimeout(async () => {
@@ -80,7 +78,6 @@
 		};
 	});
 
-	// Also refresh immediately when tab becomes visible after being hidden
 	let wasHidden = $state(false);
 	$effect(() => {
 		if (isVisible && wasHidden) {
@@ -116,7 +113,6 @@
 
 	let currentTimeSeconds = $derived(getCurrentTimeSeconds());
 
-	// Data freshness display
 	let dataAge = $derived.by(() => {
 		if (!data.lastRefreshed) return '';
 		const ageSec = Math.floor((now.getTime() - data.lastRefreshed) / 1000);
@@ -144,88 +140,69 @@
 	let importing = $state(false);
 	let importError = $state<string | null>(null);
 
-	// HeroCard is anchored to the first ranked route's first FUTURE departure.
-	let selectedRoute = $derived(data.rankedRoutes?.[0] ?? null);
-	let selectedDep = $derived(
-		selectedRoute?.departures?.find((d) => timeStrToSec(d.departureTime) > currentTimeSeconds) ?? null
+	// Local override for the active profile, used to update state instantly on swipe
+	// without firing a SvelteKit navigation (which would re-trigger the View Transitions
+	// fade in +layout.svelte and feel like a reload). The URL is kept in sync via
+	// history.replaceState. Reset whenever the loaded route set changes.
+	let localActiveId = $state<string | null>(null);
+	let lastRouteSetKey = $state<string>('');
+
+	$effect(() => {
+		const key = data.rankedRoutes.map((r) => r.profileId).join(',');
+		if (key !== lastRouteSetKey) {
+			lastRouteSetKey = key;
+			localActiveId = null;
+		}
+	});
+
+	let activeProfileId = $derived(
+		localActiveId
+			?? page.url.searchParams.get('p')
+			?? data.rankedRoutes[0]?.profileId
+			?? null
 	);
 
+	let activeRoute = $derived(
+		data.rankedRoutes.find((r) => r.profileId === activeProfileId)
+			?? data.rankedRoutes[0]
+			?? null
+	);
+
+	let activeDeparture = $derived.by(() => {
+		if (!activeRoute) return null;
+		return activeRoute.departures.find((d) => timeStrToSec(d.departureTime) > currentTimeSeconds) ?? null;
+	});
+
+	let activeIndex = $derived(
+		Math.max(0, data.rankedRoutes.findIndex((r) => r.profileId === activeProfileId))
+	);
+
+	let viewLabel = $derived(
+		data.activeGroupName ?? activeRoute?.profileName ?? 'zeroWait'
+	);
+
+	let hasMultipleViews = $derived(
+		(data.groups?.length ?? 0) + (data.ungroupedProfiles?.length ?? 0) > 1
+	);
+
+	let sheetOpen = $state(false);
+	let groupSheetOpen = $state(false);
+
 	function buildTripSteps(dep: Departure, stepInfos: StepInfo[]): ActiveTripStep[] {
-		const items: ActiveTripStep[] = [];
-		let currentSec = timeStrToSec(dep.leaveByTime ?? dep.departureTime);
-		const effectiveDepTime = dep.estimatedTime ?? dep.departureTime;
-		let isFirstTransit = true;
-
-		items.push({ timeSec: currentSec, time: fmtSec(currentSec), label: 'Leave', type: 'leave' });
-
-		for (const step of stepInfos) {
-			if (step.type === 'walk') {
-				const min = step.minutes ?? 0;
-				currentSec += min * 60;
-				items.push({
-					timeSec: currentSec,
-					time: fmtSec(currentSec),
-					label: step.description ?? 'Walk',
-					type: 'walk',
-					durationMin: min
-				});
-			} else {
-				if (step.maxWaitMinutes) currentSec += step.maxWaitMinutes * 60;
-				if (isFirstTransit) {
-					const depSec = timeStrToSec(effectiveDepTime);
-					if (depSec > currentSec) currentSec = depSec;
-					isFirstTransit = false;
-				} else if (step.departures?.length) {
-					const next = step.departures.find((d) => timeStrToSec(d.departureTime) >= currentSec);
-					if (next) {
-						const depSec = timeStrToSec(next.estimatedTime ?? next.departureTime);
-						if (depSec > currentSec) currentSec = depSec;
-					}
-				}
-				items.push({
-					timeSec: currentSec,
-					time: fmtSec(currentSec),
-					label: `Board at ${step.stopName}`,
-					type: 'board',
-					stopCode: step.stopCode,
-					stopName: step.stopName,
-					routeColor: step.routeColor,
-					routeLabel: step.routeLabel
-				});
-				if (step.rideMinutes) {
-					currentSec += step.rideMinutes * 60;
-					items.push({
-						timeSec: currentSec,
-						time: fmtSec(currentSec),
-						label: `Alight at ${step.toStopName ?? 'destination'}`,
-						type: 'alight',
-						stopCode: step.toStopCode,
-						stopName: step.toStopName,
-						routeColor: step.routeColor,
-						durationMin: step.rideMinutes
-					});
-				}
-			}
-		}
-
-		items.push({ timeSec: currentSec, time: fmtSec(currentSec), label: 'Arrive', type: 'arrive' });
-		return items;
+		return computeTimelineEntries(stepInfos, dep).map((e) => ({
+			timeSec: e.timeSec,
+			time: e.time,
+			label: e.label,
+			type: e.type,
+			stopCode: e.stopCode,
+			stopName: e.stopName,
+			routeColor: e.routeColor,
+			routeLabel: e.routeLabel,
+			durationMin: e.durationMin
+		}));
 	}
 
-	function timeStrToSec(time: string): number {
-		const [h, m, s] = time.split(':').map(Number);
-		return h * 3600 + m * 60 + (s || 0);
-	}
-
-	function fmtSec(sec: number): string {
-		const h = Math.floor(sec / 3600) % 24;
-		const m = Math.floor((sec % 3600) / 60);
-		const ampm = h >= 12 ? 'PM' : 'AM';
-		const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-		return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
-	}
-
-	function startTripFor(route: typeof data.rankedRoutes[0], dep: Departure | null) {
+	function startTripFor(route: RouteInfo | null, dep: Departure | null) {
 		if (!dep || !route) return;
 
 		const tripSteps = buildTripSteps(dep, route.steps);
@@ -248,23 +225,26 @@
 		goto(`/?view=${encodeURIComponent(value)}`, { invalidateAll: true });
 	}
 
-	let viewOptions = $derived.by(() => {
-		const opts: { value: string; label: string; sublabel?: string }[] = [];
-		for (const group of data.groups ?? []) {
-			opts.push({
-				value: `group:${group.id}`,
-				label: group.name,
-				sublabel: `${group.profiles.length} route${group.profiles.length !== 1 ? 's' : ''}`
-			});
-		}
-		for (const profile of data.ungroupedProfiles ?? []) {
-			opts.push({
-				value: `profile:${profile.id}`,
-				label: profile.name
-			});
-		}
-		return opts;
-	});
+	function selectProfile(profileId: string) {
+		localActiveId = profileId;
+		if (typeof window === 'undefined') return;
+		const url = new URL(window.location.href);
+		url.searchParams.set('p', profileId);
+		history.replaceState(history.state, '', url.toString());
+	}
+
+	function selectIndex(idx: number) {
+		const target = data.rankedRoutes[idx];
+		if (target) selectProfile(target.profileId);
+	}
+
+	function cardDeparture(route: RouteInfo): Departure | null {
+		return route.departures.find((d) => timeStrToSec(d.departureTime) > currentTimeSeconds) ?? null;
+	}
+
+	function cardWidget(route: RouteInfo) {
+		return data.stopWidgets.find((w) => w.profileId === route.profileId) ?? null;
+	}
 </script>
 
 {#if data.needsImport}
@@ -316,105 +296,141 @@
 		</div>
 	{/if}
 {:else}
-	<!-- Active trip banner -->
 	{#if hasActiveTrip}
-		<a href="/trip" class="trip-banner">
-			<span class="trip-banner-dot"></span>
-			Trip in progress — tap to view
+		<a href="/trip" class="trip-pill" aria-label="Trip in progress">
+			<span class="trip-pill-dot"></span>
+			<span class="trip-pill-text">Trip in progress</span>
 		</a>
 	{/if}
 
-	<!-- Group/profile selector -->
-	{#if viewOptions.length > 0}
-		<div class="view-selector">
-			<Dropdown
-				options={viewOptions}
-				selected={data.activeView}
-				onSelect={setActiveView}
+	<div class="dashboard">
+		<header class="top-row">
+			<GroupSwitcherPill
+				label={viewLabel}
+				hasMultiple={hasMultipleViews}
+				onClick={() => (groupSheetOpen = true)}
 			/>
-		</div>
-	{/if}
+			<CarouselDots
+				count={data.rankedRoutes.length}
+				activeIndex={activeIndex}
+				onSelect={selectIndex}
+			/>
+		</header>
 
-	{#if selectedRoute && selectedDep}
-		<div class="dashboard-sections">
-			<!-- 1. Hero card — at a glance -->
-			<div>
-				<HeroCard
-					profileName={selectedRoute.profileName}
-					routeLabel={selectedRoute.routeLabel}
-					routeColor={selectedRoute.routeColor}
-					stopCode={selectedRoute.stopCode}
-					stopName={selectedRoute.stopName}
-					departure={selectedDep}
-					minutesUntilLeave={minutesUntilTime(selectedDep.leaveByTime)}
-					currentTimeSec={currentTimeSeconds}
-				/>
-				<button class="start-trip-btn" onclick={() => startTripFor(selectedRoute, selectedDep)}>
-					Start this trip
-				</button>
-				{#if dataAge}
-					<div class="data-freshness">Updated {dataAge}</div>
-				{/if}
-			</div>
-
-			<!-- 2. Stops — per-stop arrivals widgets -->
-			{#if data.stopWidgets.length > 0}
-				<section>
-					<h3 class="section-title">Stops</h3>
-					<div class="stop-widgets">
-						{#each data.stopWidgets as w (w.profileId + ':' + w.stepIndex)}
-							<StopArrivalsWidget
-								profileName={w.profileName}
-								stopCode={w.stopCode}
-								stopName={w.stopName}
-								routeLabel={w.routeLabel}
-								routeColor={w.routeColor}
-								headsign={w.headsign}
-								arrivals={w.arrivals}
+		{#if data.rankedRoutes.length > 0}
+			<ProfileCarousel
+				routes={data.rankedRoutes}
+				{activeProfileId}
+				onActiveChange={selectProfile}
+			>
+				{#snippet card(route)}
+					{@const cdep = cardDeparture(route)}
+					{@const cwidget = cardWidget(route)}
+					<div class="card-stack">
+						{#if cdep}
+							<HeroCard
+								compact
+								profileName={route.profileName}
+								routeLabel={route.routeLabel}
+								routeColor={route.routeColor}
+								stopCode={route.stopCode}
+								stopName={route.stopName}
+								departure={cdep}
+								minutesUntilLeave={minutesUntilTime(cdep.leaveByTime)}
 								currentTimeSec={currentTimeSeconds}
 							/>
-						{/each}
-					</div>
-				</section>
-			{/if}
 
-			<!-- 3. Journey details — scrolls into view on selection -->
-			<section>
-				<h3 class="section-title">Journey Details</h3>
-				<div class="journey-card">
-					<JourneyTimeline
-						steps={selectedRoute.steps}
-						selectedDeparture={selectedDep}
-					/>
-				</div>
-			</section>
-		</div>
-	{:else}
-		<div class="empty-state">
-			<p>No departures available right now.</p>
-		</div>
-	{/if}
+							{#if cwidget}
+								<StopArrivalsWidget
+									compact
+									maxRows={3}
+									profileName={cwidget.profileName}
+									stopCode={cwidget.stopCode}
+									stopName={cwidget.stopName}
+									routeLabel={cwidget.routeLabel}
+									routeColor={cwidget.routeColor}
+									headsign={cwidget.headsign}
+									arrivals={cwidget.arrivals}
+									currentTimeSec={currentTimeSeconds}
+								/>
+							{/if}
+
+							<JourneyRibbon
+								steps={route.steps}
+								selectedDeparture={cdep}
+								onExpand={() => (sheetOpen = true)}
+							/>
+						{:else}
+							<div class="card-empty">No departures available right now.</div>
+						{/if}
+					</div>
+				{/snippet}
+			</ProfileCarousel>
+
+			<button
+				type="button"
+				class="start-trip-btn-slim"
+				onclick={() => startTripFor(activeRoute, activeDeparture)}
+				disabled={!activeDeparture}
+			>
+				Start this trip ›
+			</button>
+
+			{#if dataAge}
+				<div class="data-freshness">Updated {dataAge}</div>
+			{/if}
+		{:else}
+			<div class="empty-state">
+				<p>No departures available right now.</p>
+			</div>
+		{/if}
+	</div>
+
+	<JourneySheet
+		open={sheetOpen}
+		steps={activeRoute?.steps ?? []}
+		selectedDeparture={activeDeparture}
+		onClose={() => (sheetOpen = false)}
+	/>
+
+	<GroupSwitcherSheet
+		open={groupSheetOpen}
+		groups={data.groups}
+		ungroupedProfiles={data.ungroupedProfiles}
+		activeView={data.activeView}
+		onSelect={setActiveView}
+		onClose={() => (groupSheetOpen = false)}
+	/>
 {/if}
 
 <style>
-	.trip-banner {
-		display: flex;
+	.trip-pill {
+		position: fixed;
+		top: 60px;
+		right: var(--space-md);
+		display: inline-flex;
 		align-items: center;
-		gap: var(--space-sm);
+		gap: var(--space-xs);
 		background: var(--status-safe-bg);
 		border: 1px solid var(--status-safe);
-		border-radius: var(--radius-md);
-		padding: var(--space-md) var(--space-lg);
-		margin-bottom: var(--space-xl);
-		font-size: var(--text-sm);
-		font-weight: var(--weight-medium);
+		border-radius: var(--radius-full);
+		padding: 4px var(--space-md);
+		font-size: var(--text-xs);
+		font-weight: var(--weight-semibold);
 		color: var(--status-safe);
 		text-decoration: none;
+		z-index: 20;
 	}
 
-	.trip-banner-dot {
-		width: 8px;
-		height: 8px;
+	@media (min-width: 460px) {
+		.trip-pill {
+			right: calc(50vw - 210px + var(--space-md));
+		}
+	}
+
+	.trip-pill-dot {
+		width: 6px;
+		height: 6px;
 		border-radius: var(--radius-full);
 		background: var(--status-safe);
 		animation: pulse 1.5s ease-in-out infinite;
@@ -425,10 +441,39 @@
 		50% { opacity: 0.3; }
 	}
 
-	.start-trip-btn {
-		width: 100%;
-		margin-top: var(--space-md);
-		padding: var(--space-md);
+	.dashboard {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-md);
+	}
+
+	.top-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-md);
+		min-height: 32px;
+	}
+
+	.card-stack {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-md);
+	}
+
+	.card-empty {
+		text-align: center;
+		padding: var(--space-2xl) var(--space-lg);
+		background: var(--bg-card);
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-lg);
+		color: var(--text-secondary);
+	}
+
+	.start-trip-btn-slim {
+		align-self: stretch;
+		margin: 0;
+		padding: var(--space-sm) var(--space-md);
 		background: var(--accent);
 		color: #fff;
 		font-size: var(--text-sm);
@@ -437,13 +482,14 @@
 		transition: background var(--transition-fast);
 	}
 
-	.start-trip-btn:hover { background: var(--accent-hover); }
+	.start-trip-btn-slim:hover { background: var(--accent-hover); }
+	.start-trip-btn-slim:disabled { opacity: 0.5; cursor: not-allowed; }
 
 	.data-freshness {
 		text-align: center;
 		font-size: 10px;
 		color: var(--text-muted);
-		margin-top: var(--space-sm);
+		margin-top: var(--space-xs);
 	}
 
 	.empty-state {
@@ -491,46 +537,6 @@
 		margin-top: var(--space-md);
 	}
 
-	.view-selector {
-		margin-bottom: var(--space-xl);
-	}
-
-	.dashboard-sections {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-xl);
-	}
-
-	.journey-card {
-		background: var(--bg-card);
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-lg);
-		padding: var(--space-lg);
-	}
-
-	.section-title {
-		font-size: var(--text-xs);
-		font-weight: var(--weight-semibold);
-		color: var(--text-muted);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		margin-bottom: var(--space-md);
-	}
-
-	.group-name {
-		font-size: var(--text-lg);
-		font-weight: var(--weight-bold);
-		margin-bottom: var(--space-lg);
-	}
-
-	/* Stop arrivals widgets */
-	.stop-widgets {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-md);
-	}
-
-	/* Onboarding */
 	.onboarding {
 		text-align: center;
 		padding: var(--space-xl) 0;
