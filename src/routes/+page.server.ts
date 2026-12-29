@@ -110,7 +110,13 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 			profilesToRank = group.profiles;
 			cookies.set('activeView', activeView, { path: '/', maxAge: 60 * 60 * 24 * 365, httpOnly: true, sameSite: 'lax' });
 		} else if (ungroupedProfiles.length > 0) {
-			profilesToRank = ungroupedProfiles;
+			// Pick a single standalone, not the whole list. Swipe is meant for
+			// "profile within a group"; dumping every standalone into one carousel
+			// would let it cross what the user thinks of as group boundaries.
+			const first = ungroupedProfiles[0];
+			profilesToRank = [first];
+			activeView = `profile:${first.id}`;
+			cookies.set('activeView', activeView, { path: '/', maxAge: 60 * 60 * 24 * 365, httpOnly: true, sameSite: 'lax' });
 		}
 	}
 

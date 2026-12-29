@@ -12,9 +12,20 @@
 		departure: Departure | null;
 		minutesUntilLeave: number | null;
 		currentTimeSec: number;
+		compact?: boolean;
 	}
 
-	let { profileName, routeLabel, routeColor, stopCode, stopName, departure, minutesUntilLeave, currentTimeSec }: Props = $props();
+	let {
+		profileName,
+		routeLabel,
+		routeColor,
+		stopCode,
+		stopName,
+		departure,
+		minutesUntilLeave,
+		currentTimeSec,
+		compact = false
+	}: Props = $props();
 
 	let hasEta = $derived(departure?.estimatedTime !== null && departure?.estimatedTime !== undefined);
 
@@ -107,7 +118,7 @@
 	}
 </script>
 
-<div class="hero-card">
+<div class="hero-card" class:compact>
 	<div class="line-accent" style="background: #{routeColor}"></div>
 
 	<div class="card-content">
@@ -355,5 +366,45 @@
 		text-align: center;
 		color: var(--text-muted);
 		padding: var(--space-xl) 0;
+	}
+
+	/* Compact modifier — denser spacing, side-by-side footer */
+	.hero-card.compact {
+		padding: var(--space-md) var(--space-lg);
+	}
+
+	.hero-card.compact .card-content {
+		gap: var(--space-md);
+	}
+
+	.hero-card.compact .number {
+		font-size: var(--text-3xl);
+	}
+
+	.hero-card.compact .time-grid {
+		gap: var(--space-xs);
+	}
+
+	.hero-card.compact .time-cell {
+		padding: var(--space-xs) var(--space-sm);
+	}
+
+	.hero-card.compact .time-value {
+		font-size: var(--text-base);
+	}
+
+	.hero-card.compact .footer {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-sm);
+	}
+
+	.hero-card.compact .stop-name {
+		font-size: var(--text-xs);
+	}
+
+	.hero-card.compact .realtime-row {
+		flex-wrap: wrap;
 	}
 </style>

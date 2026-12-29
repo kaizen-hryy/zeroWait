@@ -10,6 +10,8 @@
 		headsign: string | null;
 		arrivals: Departure[];
 		currentTimeSec: number;
+		compact?: boolean;
+		maxRows?: number;
 	}
 
 	let {
@@ -20,16 +22,30 @@
 		routeColor,
 		headsign,
 		arrivals,
-		currentTimeSec
+		currentTimeSec,
+		compact = false,
+		maxRows = 3
 	}: Props = $props();
 
 	function timeStrToSec(time: string): number {
 		const [h, m, s] = time.split(':').map(Number);
 		return h * 3600 + m * 60 + (s || 0);
 	}
+
+	// In compact mode, only show future arrivals (scheduled OR realtime ETA still ahead),
+	// then cap to maxRows. Default mode shows the full list including past departures.
+	let displayedArrivals = $derived.by(() => {
+		if (!compact) return arrivals;
+		const future = arrivals.filter((dep) => {
+			const schedSec = timeStrToSec(dep.departureTime);
+			const etaSec = dep.estimatedTime ? timeStrToSec(dep.estimatedTime) : null;
+			return schedSec > currentTimeSec || (etaSec !== null && etaSec > currentTimeSec);
+		});
+		return future.slice(0, maxRows);
+	});
 </script>
 
-<div class="widget">
+<div class="widget" class:compact>
 	<div class="header">
 		<span class="route-stripe" style="background: #{routeColor}"></span>
 		<span class="route-label">{routeLabel}</span>
@@ -37,15 +53,19 @@
 			<span class="stop-code" style="color: #{routeColor}">{stopCode}</span>
 			<span class="stop-name">{stopName}</span>
 		</span>
-		{#if headsign}
+		{#if headsign && !compact}
 			<span class="headsign">{headsign}</span>
 		{/if}
 	</div>
 
+	{#if headsign && compact}
+		<div class="headsign-line">→ {headsign}</div>
+	{/if}
+
 	<div class="profile-chip">{profileName}</div>
 
 	<div class="arrivals">
-		{#each arrivals as dep, i (i + ':' + dep.tripId + ':' + dep.departureTime)}
+		{#each displayedArrivals as dep, i (i + ':' + dep.tripId + ':' + dep.departureTime)}
 			{@const schedSec = timeStrToSec(dep.departureTime)}
 			{@const etaSec = dep.estimatedTime ? timeStrToSec(dep.estimatedTime) : null}
 			{@const effSec = etaSec ?? schedSec}
@@ -265,5 +285,30 @@
 		color: var(--status-missed);
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
+	}
+
+	/* Compact modifier — denser layout, profile chip hidden */
+	.widget.compact {
+		padding: var(--space-md);
+		gap: var(--space-sm);
+	}
+
+	.widget.compact .profile-chip {
+		display: none;
+	}
+
+	.widget.compact .arrival {
+		padding: var(--space-xs) 0;
+	}
+
+	.widget.compact .headsign {
+		max-width: 30%;
+	}
+
+	.headsign-line {
+		font-size: var(--text-xs);
+		color: var(--text-muted);
+		line-height: 1.3;
+		word-break: break-word;
 	}
 </style>
